@@ -217,14 +217,13 @@ if _env_admins:
 api_key = os.getenv("GEMINI_API_KEY")
 if not api_key:
     raise ValueError("GEMINI_API_KEY environment variable is not set")
-client = genai.Client(api_key=api_key)
-MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
+client = genai.Client(api_key=api_key, http_options=types.HttpOptions(timeout=20000))
+MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-2.5-flash")
 MODEL_CASCADE = [
-    "gemini-3.6-flash",
-    "gemini-3-flash-preview",
     "gemini-2.5-flash",
     "gemini-flash-latest",
     "gemini-flash-lite-latest",
+    "gemini-3-flash-preview",
 ]
 _model_cooldowns: Dict[str, float] = {}
 
@@ -7645,9 +7644,17 @@ def send_message(conv_id: int, data: MessageCreate, db: Session = Depends(get_db
     attachments_json = json.dumps(attachments) if attachments else None
     user_msg = ChatMessage(role="user", content=message, attachments=attachments_json, conversation_id=conv_id)
     db.add(user_msg)
-    db.flush()
+    db.commit()
+    db.refresh(user_msg)
 
-    recent = conv.messages[-10:] if len(conv.messages) >= 10 else conv.messages
+    recent_rows = (
+        db.query(ChatMessage)
+        .filter(ChatMessage.conversation_id == conv_id)
+        .order_by(ChatMessage.id.desc())
+        .limit(10)
+        .all()
+    )
+    recent = list(reversed(recent_rows))
     history_text = "\n".join(f"{m.role.upper()}: {m.content}" for m in recent)
     style_instr = get_style_instruction(data.response_style)
 
@@ -8450,7 +8457,25 @@ def get_notifications_center(
     - Unread and due item counts
     - Quiet hours status and active preferences
     """
-    return NotificationService.get_notification_center(db, current_user.id)
+    try:
+        return NotificationService.get_notification_center(db, current_user.id)
+    except Exception as e:
+        logger.error(f"Notification center error for user {current_user.id}: {e}", exc_info=True)
+        db.rollback()
+        return {
+            "due_reminders": [],
+            "upcoming_reminders": [],
+            "recent_history": [],
+            "counts": {"unread": 0, "due": 0, "total_active": 0},
+            "quiet_hours_active": False,
+            "preferences": {
+                "browser_notifications_enabled": True,
+                "sm2_auto_reminders": True,
+                "quiet_hours_enabled": False,
+                "quiet_hours_start": "22:00",
+                "quiet_hours_end": "08:00",
+            },
+        }
 
 
 @app.post("/notifications/sync-revisions", tags=["Notifications & Reminders"])

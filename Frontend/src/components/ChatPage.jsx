@@ -584,6 +584,7 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
   };
 
   const activeConvIdRef = useRef(activeConvId);
+  const skipNextFetchConvIdRef = useRef(null);
   useEffect(() => {
     activeConvIdRef.current = activeConvId;
   }, [activeConvId]);
@@ -635,8 +636,15 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
   };
 
   useEffect(() => {
-    if (activeConvId) fetchMessages(activeConvId);
-    else setMessages([]);
+    if (!activeConvId) {
+      setMessages([]);
+      return;
+    }
+    if (skipNextFetchConvIdRef.current === activeConvId) {
+      skipNextFetchConvIdRef.current = null;
+      return;
+    }
+    fetchMessages(activeConvId);
   }, [activeConvId]);
 
   const chatContainerRef = useRef(null);
@@ -751,13 +759,15 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
     }
 
     let convId = activeConvId;
+    let createdNewConv = false;
     if (!convId) {
       try {
         const res = await api.post('/conversations', { title: 'New Chat', project_id: activeSpaceId || null });
         convId = res.data.id;
+        createdNewConv = true;
+        skipNextFetchConvIdRef.current = convId;
         setConversations((p) => [res.data, ...p]);
         setActiveConvId(convId);
-        window.dispatchEvent(new CustomEvent('florix:conversation-updated', { detail: { chatId: convId, title: 'New Chat' } }));
       } catch { return; }
     }
 
@@ -827,7 +837,7 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
         model: prefs?.model,
         temperature: prefs?.temperature,
         learning_goal: prefs?.learningGoal,
-      });
+      }, { timeout: 45000 });
       const assistantId = `a-${Date.now()}`;
       setMessages((p) => [...p, { id: assistantId, role: 'assistant', content: res.data.reply }]);
 
@@ -843,14 +853,21 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
       }
 
       // Update title in sidebar and header with AI-generated conceptual topic title
-      if (res.data.title) {
+      if (res.data.title || createdNewConv) {
+        const finalTitle = res.data.title || 'New Chat';
         setConversations((p) => p.map((c) =>
-          c.id === convId ? { ...c, title: res.data.title, updated_at: new Date().toISOString() } : c
+          c.id === convId ? { ...c, title: finalTitle, updated_at: new Date().toISOString() } : c
         ));
-        window.dispatchEvent(new CustomEvent('florix:conversation-updated', { detail: { chatId: convId, title: res.data.title } }));
+        window.dispatchEvent(new CustomEvent('florix:conversation-updated', { detail: { chatId: convId, title: finalTitle } }));
       }
     } catch (err) {
-      const errorMsg = err.response?.data?.detail || "I'm sorry, I encountered an error. Please try again.";
+      if (createdNewConv) {
+        window.dispatchEvent(new CustomEvent('florix:conversation-updated', { detail: { chatId: convId, title: 'New Chat' } }));
+      }
+      const isTimeout = err.code === 'ECONNABORTED' || /timeout/i.test(err.message || '');
+      const errorMsg = isTimeout
+        ? 'The AI response timed out. Please try sending your message again.'
+        : (err.response?.data?.detail || "I'm sorry, I encountered an error. Please try again.");
       setMessages((p) => [...p, { id: `e-${Date.now()}`, role: 'assistant', content: errorMsg }]);
     } finally {
       setIsLoading(false);

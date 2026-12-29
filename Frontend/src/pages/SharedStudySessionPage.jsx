@@ -220,7 +220,7 @@ export default function SharedStudySessionPage() {
           <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-xl leading-relaxed">
             {session?.summary && session.summary !== 'Processing...' ? (
               <div className="prose prose-invert prose-indigo max-w-none text-slate-300 text-sm">
-                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}>
                   {preprocessLatex(session.summary)}
                 </ReactMarkdown>
               </div>

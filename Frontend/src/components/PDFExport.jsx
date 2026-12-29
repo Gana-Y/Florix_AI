@@ -86,7 +86,7 @@ const PDFExport = ({ summary, quizData, flashcards }) => {
               <section className="mb-10">
                   <h2 className="text-2xl font-bold mb-4 text-indigo-600 uppercase tracking-wide">Summary</h2>
                   <article className="prose prose-slate max-w-none text-gray-800">
-                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                    <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}>
                         {preprocessLatex(summary || "No summary available.")}
                     </ReactMarkdown>
                   </article>

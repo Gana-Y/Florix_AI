@@ -1309,7 +1309,7 @@ const StudySession = ({ data, onBack, isDarkMode, toggleTheme }) => {
                           <p className="text-slate-500 text-sm">AI is writing your custom study sheet...</p>
                         </div>
                       ) : (
-                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}>
                           {preprocessLatex(aiOutputContent)}
                         </ReactMarkdown>
                       )}
@@ -1345,7 +1345,7 @@ const StudySession = ({ data, onBack, isDarkMode, toggleTheme }) => {
                       </div>
                     ) : (
                       <article className="prose prose-slate dark:prose-invert max-w-none prose-h1:text-3xl prose-h1:font-extrabold prose-h1:text-indigo-600 prose-h1:mb-6 prose-h2:text-xl prose-h2:font-bold prose-h2:mt-10 prose-h2:mb-3 prose-h2:border-b prose-h2:pb-2 prose-p:text-slate-600 dark:prose-p:text-zinc-400 prose-p:leading-relaxed prose-p:mb-4 prose-li:my-1.5 select-text animate-fade-in">
-                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                        <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}>
                           {preprocessLatex(currentSummary ?? data?.summary ?? '')}
                         </ReactMarkdown>
                       </article>

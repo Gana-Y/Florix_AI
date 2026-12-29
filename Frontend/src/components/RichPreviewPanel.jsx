@@ -195,7 +195,7 @@ const ChatPanel = ({ context, contextType, sessionId, initialQuery }) => {
                 {msg.role === 'assistant' ? (
                   <div>
                     <div className="prose prose-base dark:prose-invert max-w-none text-[15px] sm:text-[15.5px] text-slate-800 dark:text-zinc-200 leading-[1.75] break-words">
-                      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[rehypeKatex]}>
+                      <ReactMarkdown remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}>
                         {preprocessLatex(msg.content)}
                       </ReactMarkdown>
                     </div>

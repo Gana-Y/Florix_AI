@@ -191,7 +191,7 @@ const ChatMessageBubble = React.memo(({ msg, isSpeaking, onToggleSpeak, onPrevie
         <div className="w-full">
           <ReactMarkdown
             remarkPlugins={[remarkGfm, remarkMath]}
-            rehypePlugins={[rehypeKatex]}
+            rehypePlugins={[[rehypeKatex, { strict: false, throwOnError: false }]]}
             components={{
               p({ node, ...props }) {
                 return (

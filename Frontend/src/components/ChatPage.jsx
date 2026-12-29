@@ -416,6 +416,8 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
   const [isListening, setIsListening] = useState(false);
   const [editingId, setEditingId] = useState(null);
   const [editTitle, setEditTitle] = useState('');
+  const [confirmDeleteConvId, setConfirmDeleteConvId] = useState(null);
+  const [deletingConvId, setDeletingConvId] = useState(null);
 
   const messagesEndRef = useRef(null);
   const inputRef = useRef(null);
@@ -876,25 +878,38 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
 
   const deleteConversation = async (convId, e) => {
     if (e) e.stopPropagation();
-    if (!window.confirm('Delete this conversation? All messages will be permanently removed.')) return;
+    if (deletingConvId === convId) return;
+
+    if (confirmDeleteConvId !== convId) {
+      setConfirmDeleteConvId(convId);
+      setTimeout(() => {
+        setConfirmDeleteConvId((curr) => (curr === convId ? null : curr));
+      }, 4000);
+      return;
+    }
+
+    setConfirmDeleteConvId(null);
+    setDeletingConvId(convId);
     try {
       await api.delete(`/conversations/${convId}`);
-      setConversations((prev) => {
-        const remaining = prev.filter((c) => c.id !== convId);
-        if (activeConvIdRef.current === convId) {
-          if (remaining.length > 0) {
-            setActiveConvId(remaining[0].id);
-          } else {
-            setActiveConvId(null);
-            setMessages([]);
-          }
+      const remaining = conversations.filter((c) => c.id !== convId);
+      setConversations(remaining);
+      if (activeConvIdRef.current === convId) {
+        if (remaining.length > 0) {
+          setActiveConvId(remaining[0].id);
+        } else {
+          setActiveConvId(null);
+          setMessages([]);
         }
-        return remaining;
-      });
+      }
       window.dispatchEvent(new CustomEvent('florix:conversation-deleted', { detail: { chatId: convId } }));
       window.dispatchEvent(new CustomEvent('florix:conversation-updated'));
-    } catch (e) {
-      console.error('Failed to delete conversation:', e);
+      addToast('Chat deleted', 'success');
+    } catch (err) {
+      console.error('Failed to delete conversation:', err);
+      addToast(err.response?.data?.detail || 'Failed to delete chat', 'error');
+    } finally {
+      setDeletingConvId(null);
     }
   };
 
@@ -1099,18 +1114,25 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
                               <span className={`flex-1 text-xs font-medium truncate ${activeConvId === conv.id ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-600 dark:text-zinc-400'}`}>
                                 {conv.title}
                               </span>
-                              <div className="flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
+                              <div className={`flex items-center gap-0.5 transition-opacity ${confirmDeleteConvId === conv.id ? 'opacity-100' : 'opacity-70 sm:opacity-0 group-hover:opacity-100'}`}>
                                 <button
                                   onClick={(e) => { e.stopPropagation(); setEditingId(conv.id); setEditTitle(conv.title); }}
                                   className="p-1 text-slate-400 hover:text-indigo-500 transition-colors"
+                                  title="Rename chat"
                                 >
                                   <PenLine size={11} />
                                 </button>
                                 <button
                                   onClick={(e) => deleteConversation(conv.id, e)}
-                                  className="p-1 text-slate-400 hover:text-red-500 transition-colors"
+                                  disabled={deletingConvId === conv.id}
+                                  className={`p-1 rounded transition-colors ${
+                                    confirmDeleteConvId === conv.id
+                                      ? 'bg-rose-500 text-white px-1.5 text-[10px] font-bold'
+                                      : 'text-slate-400 hover:text-red-500'
+                                  }`}
+                                  title={confirmDeleteConvId === conv.id ? 'Click again to confirm delete' : 'Delete chat'}
                                 >
-                                  <Trash2 size={11} />
+                                  {confirmDeleteConvId === conv.id ? 'Confirm?' : <Trash2 size={11} />}
                                 </button>
                               </div>
                             </>
@@ -1169,20 +1191,35 @@ const ChatPage = ({ initialConvId, activeSpaceId, onClearSpace }) => {
                   );
                 })()}
               </div>
-              <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">Powered by Gemini 3 Flash</p>
+              <p className="text-xs text-slate-400 dark:text-zinc-500 mt-0.5">Powered by Gemini 2.5 Flash</p>
             </div>
           </div>
 
           <div className="ml-auto flex items-center gap-2">
             {activeConvId && (
-              <button
-                onClick={(e) => deleteConversation(activeConvId, e)}
-                className="flex items-center gap-1.5 px-2.5 py-1 text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-xl transition-all text-xs font-semibold"
-                title="Delete this conversation"
-              >
-                <Trash2 size={13} />
-                <span className="hidden sm:inline">Delete Chat</span>
-              </button>
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={(e) => deleteConversation(activeConvId, e)}
+                  disabled={deletingConvId === activeConvId}
+                  className={`flex items-center gap-1.5 px-2.5 py-1 rounded-xl transition-all text-xs font-semibold ${
+                    confirmDeleteConvId === activeConvId
+                      ? 'bg-rose-500 hover:bg-rose-600 text-white shadow-sm'
+                      : 'text-slate-400 hover:text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30'
+                  }`}
+                  title={confirmDeleteConvId === activeConvId ? 'Click again to permanently delete' : 'Delete this conversation'}
+                >
+                  <Trash2 size={13} />
+                  <span>{deletingConvId === activeConvId ? 'Deleting...' : confirmDeleteConvId === activeConvId ? 'Confirm Delete?' : 'Delete Chat'}</span>
+                </button>
+                {confirmDeleteConvId === activeConvId && (
+                  <button
+                    onClick={(e) => { e.stopPropagation(); setConfirmDeleteConvId(null); }}
+                    className="px-2 py-1 text-xs font-medium text-slate-400 hover:text-slate-600 dark:hover:text-zinc-200 rounded-lg"
+                  >
+                    Cancel
+                  </button>
+                )}
+              </div>
             )}
             <div className="flex items-center gap-1.5 pl-2 border-l border-slate-200 dark:border-zinc-800">
               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />

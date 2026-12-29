@@ -1273,7 +1273,7 @@ def fetch_youtube_transcript_gemini(canonical_url: str) -> Optional[List[dict]]:
         "Return ONLY the valid JSON array without markdown backticks or explanation."
     )
 
-    models_to_try = [MODEL_NAME, "gemini-3-flash-preview", "gemini-2.5-flash"]
+    models_to_try = [MODEL_NAME, "gemini-2.5-flash", "gemini-flash-latest", "gemini-3-flash-preview"]
     seen = set()
     unique_models = [m for m in models_to_try if m and not (m in seen or seen.add(m))]
 
@@ -2638,6 +2638,15 @@ def read_me(current_user: User = Depends(get_current_user)):
         "member_since": current_user.created_at.strftime("%B %Y") if current_user.created_at else "N/A",
         "is_admin": getattr(current_user, "is_admin", False),
         "onboarding_completed": onboarding_done,
+    }
+
+
+@app.get("/me/streak", tags=["User"])
+def get_my_streak(current_user: User = Depends(get_current_user)):
+    """Return the authenticated user's current study streak."""
+    return {
+        "streak": current_user.study_streak or 0,
+        "study_streak": current_user.study_streak or 0,
     }
 
 
@@ -5121,8 +5130,8 @@ async def process_text(
     text = raw_text.strip()
     if not text:
         raise HTTPException(status_code=400, detail="Text cannot be empty. Please paste some content.")
-    if len(text) < 50:
-        raise HTTPException(status_code=400, detail="Text too short. Please provide at least 50 characters for meaningful analysis.")
+    if len(text) < 15:
+        raise HTTPException(status_code=400, detail="Text too short. Please provide at least 15 characters for meaningful analysis.")
     # Enforce subscription-based paste character limit
     check_plan_limit(current_user, "max_paste_chars", db, len(text))
 

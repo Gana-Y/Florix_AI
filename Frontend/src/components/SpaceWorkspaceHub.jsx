@@ -46,6 +46,7 @@ const SpaceWorkspaceHub = ({
   const [isEditFolderModalOpen, setIsEditFolderModalOpen] = useState(false);
   const [isCreatingSubchat, setIsCreatingSubchat] = useState(false);
   const [newSubchatTitle, setNewSubchatTitle] = useState('');
+  const [confirmDeleteSubchatId, setConfirmDeleteSubchatId] = useState(null);
 
   // Space Quiz Review Modal state
   const [selectedQuizReview, setSelectedQuizReview] = useState(null);
@@ -159,7 +160,14 @@ const SpaceWorkspaceHub = ({
 
   const handleDeleteSubchat = async (e, subchatId) => {
     e.stopPropagation();
-    if (!window.confirm('Delete this conversation thread?')) return;
+    if (confirmDeleteSubchatId !== subchatId) {
+      setConfirmDeleteSubchatId(subchatId);
+      setTimeout(() => {
+        setConfirmDeleteSubchatId((curr) => (curr === subchatId ? null : curr));
+      }, 4000);
+      return;
+    }
+    setConfirmDeleteSubchatId(null);
     try {
       await api.delete(`/conversations/${subchatId}`);
       setSpace(prev => ({
@@ -554,10 +562,14 @@ const SpaceWorkspaceHub = ({
                   </button>
                   <button
                     onClick={(e) => handleDeleteSubchat(e, subchat.id)}
-                    className="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition-colors"
-                    title="Delete thread"
+                    className={`p-1.5 rounded-lg transition-colors ${
+                      confirmDeleteSubchatId === subchat.id
+                        ? 'bg-rose-500 text-white px-2 text-xs font-bold'
+                        : 'text-slate-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40'
+                    }`}
+                    title={confirmDeleteSubchatId === subchat.id ? 'Click again to confirm delete' : 'Delete thread'}
                   >
-                    <Trash2 size={13} />
+                    {confirmDeleteSubchatId === subchat.id ? 'Confirm?' : <Trash2 size={13} />}
                   </button>
                 </div>
               </motion.div>

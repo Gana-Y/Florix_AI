@@ -141,8 +141,8 @@ const StudyInput = ({ onStartStudy, onBack, isDarkMode, toggleTheme, activeSpace
 
   const handleSpeechSubmit = async () => {
     const text = (speakTranscript + (interimTranscript ? ' ' + interimTranscript : '')).trim();
-    if (!text || text.length < 10) {
-      addToast('Text is too short. Please speak or type at least 10 characters for meaningful analysis.', 'warning');
+    if (!text || text.length < 15) {
+      addToast('Text is too short. Please speak or type at least 15 characters for meaningful analysis.', 'warning');
       return;
     }
     stopSpeakRecognition();
@@ -323,8 +323,8 @@ const StudyInput = ({ onStartStudy, onBack, isDarkMode, toggleTheme, activeSpace
 
   const handlePasteOpen = async (e) => {
     e.preventDefault();
-    if (!pasteText.trim() || pasteText.trim().length < 10) {
-      addToast('Text is too short. Please paste at least 10 characters.', 'warning');
+    if (!pasteText.trim() || pasteText.trim().length < 15) {
+      addToast('Text is too short. Please paste at least 15 characters.', 'warning');
       return;
     }
     const text = pasteText.trim();
@@ -639,7 +639,7 @@ const StudyInput = ({ onStartStudy, onBack, isDarkMode, toggleTheme, activeSpace
                         {pasteText.length.toLocaleString()} / {planLimits.max_paste_chars.toLocaleString()} chars
                       </div>
                     </div>
-                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} type="submit" disabled={pasteText.trim().length < 10 || isUploading}
+                    <motion.button whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }} type="submit" disabled={pasteText.trim().length < 15 || isUploading}
                       className="w-full py-3.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-2xl disabled:opacity-50 transition-colors text-sm cursor-pointer shadow-lg shadow-indigo-500/20 flex items-center justify-center gap-2"
                     >
                       {isUploading ? <><Loader2 size={16} className="animate-spin" /> Processing...</> : 'Process Text'}

@@ -78,6 +78,7 @@ const Sidebar = ({
   // Chats Section (ChatGPT Style)
   const [isChatsCollapsed, setIsChatsCollapsed] = useState(false);
   const [chatsShowAll, setChatsShowAll] = useState(false);
+  const [confirmDeleteChatId, setConfirmDeleteChatId] = useState(null);
 
   // Session Context Menu
   const [editingSessionId, setEditingSessionId] = useState(null);
@@ -302,7 +303,14 @@ const Sidebar = ({
 
   const handleDeleteChat = async (e, chatId) => {
     e.stopPropagation();
-    if (!window.confirm('Delete this conversation? All messages will be permanently removed.')) return;
+    if (confirmDeleteChatId !== chatId) {
+      setConfirmDeleteChatId(chatId);
+      setTimeout(() => {
+        setConfirmDeleteChatId((curr) => (curr === chatId ? null : curr));
+      }, 4000);
+      return;
+    }
+    setConfirmDeleteChatId(null);
     try {
       await api.delete(`/conversations/${chatId}`);
       fetchConversations();
@@ -729,13 +737,26 @@ const Sidebar = ({
                                   <MessageSquare size={10} className="text-slate-400 shrink-0" />
                                   <span className="truncate">{chat.title}</span>
                                 </div>
-                                <button
-                                  onClick={(e) => handleTogglePinChat(e, chat.id, chat.is_pinned)}
-                                  className="opacity-0 group-hover/sub:opacity-100 p-0.5 text-slate-400 hover:text-indigo-600"
-                                  title={chat.is_pinned ? "Unpin" : "Pin"}
-                                >
-                                  <Pin size={9} className={chat.is_pinned ? "fill-current text-indigo-500 rotate-45" : ""} />
-                                </button>
+                                <div className={`flex items-center gap-0.5 shrink-0 transition-opacity ${confirmDeleteChatId === chat.id ? 'opacity-100' : 'opacity-0 group-hover/sub:opacity-100'}`}>
+                                  <button
+                                    onClick={(e) => handleTogglePinChat(e, chat.id, chat.is_pinned)}
+                                    className="p-0.5 text-slate-400 hover:text-indigo-600"
+                                    title={chat.is_pinned ? "Unpin" : "Pin"}
+                                  >
+                                    <Pin size={9} className={chat.is_pinned ? "fill-current text-indigo-500 rotate-45" : ""} />
+                                  </button>
+                                  <button
+                                    onClick={(e) => handleDeleteChat(e, chat.id)}
+                                    className={`p-0.5 rounded transition-colors ${
+                                      confirmDeleteChatId === chat.id
+                                        ? 'bg-rose-500 text-white px-1 text-[9px] font-bold'
+                                        : 'text-slate-400 hover:text-rose-500'
+                                    }`}
+                                    title={confirmDeleteChatId === chat.id ? "Click again to confirm delete" : "Delete subchat"}
+                                  >
+                                    {confirmDeleteChatId === chat.id ? 'Confirm?' : <Trash2 size={9} />}
+                                  </button>
+                                </div>
                               </div>
                             ))}
 
@@ -799,20 +820,24 @@ const Sidebar = ({
                         className="group flex items-center justify-between px-2.5 py-1.5 rounded-xl text-xs font-medium text-slate-600 dark:text-zinc-300 hover:bg-slate-100/60 dark:hover:bg-zinc-800/50 cursor-pointer transition-colors"
                       >
                         <span className="truncate flex-1 pr-2">{chat.title}</span>
-                        <div className="flex items-center gap-1 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
+                        <div className={`flex items-center gap-1 shrink-0 transition-opacity ${confirmDeleteChatId === chat.id ? 'opacity-100' : 'opacity-70 sm:opacity-0 group-hover:opacity-100'}`}>
                           <button
-                            onClick={(e) => handleTogglePinChat(e, chat.id, false)}
+                            onClick={(e) => handleTogglePinChat(e, chat.id, chat.is_pinned)}
                             className="p-0.5 text-slate-400 hover:text-indigo-600"
-                            title="Pin chat"
+                            title={chat.is_pinned ? "Unpin chat" : "Pin chat"}
                           >
-                            <Pin size={11} />
+                            <Pin size={11} className={chat.is_pinned ? "fill-current text-indigo-500 rotate-45" : ""} />
                           </button>
                           <button
                             onClick={(e) => handleDeleteChat(e, chat.id)}
-                            className="p-0.5 text-slate-400 hover:text-rose-500"
-                            title="Delete chat"
+                            className={`p-0.5 rounded transition-colors ${
+                              confirmDeleteChatId === chat.id
+                                ? 'bg-rose-500 text-white px-1.5 text-[10px] font-bold'
+                                : 'text-slate-400 hover:text-rose-500'
+                            }`}
+                            title={confirmDeleteChatId === chat.id ? "Click again to confirm delete" : "Delete chat"}
                           >
-                            <Trash2 size={11} />
+                            {confirmDeleteChatId === chat.id ? 'Confirm?' : <Trash2 size={11} />}
                           </button>
                         </div>
                       </div>
